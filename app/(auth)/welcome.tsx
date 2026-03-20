@@ -5,6 +5,9 @@ import { borderRadius, colors, spacing, typography } from '@/constants';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
+import { useLogin, useSignup } from '@/hooks/useAuth';
+import { Role } from '@/types/auth';
+import Toast from 'react-native-toast-message';
 import {
   Image,
   KeyboardAvoidingView,
@@ -24,12 +27,42 @@ export default function WelcomeScreen() {
   const [callingCode, setCallingCode] = useState('234');
   const [showCountryPicker, setShowCountryPicker] = useState(false);
 
+  const loginMutation = useLogin();
+  const signupMutation = useSignup();
+
   const handleContinue = () => {
     // Validate Nigerian phone number (10 or 11 digits after +234)
     const cleanPhone = phoneNumber.replace(/\D/g, '');
     
     if ((cleanPhone.length === 10 || cleanPhone.length === 11) && callingCode === '234') {
-      router.push('/(auth)/verify-otp');
+      const formattedPhone = `+${callingCode}${cleanPhone.slice(-10)}`; // normalize to +234...
+
+      // Try to login first
+      loginMutation.mutate(formattedPhone, {
+        onSuccess: () => {
+          router.push({ pathname: '/(auth)/verify-otp', params: { phone: formattedPhone } });
+        },
+        onError: (error: any) => {
+          // If user doesn't exist, register them as CUSTOMER
+          if (error.status === 404 || error.message?.toLowerCase().includes('not found')) {
+            signupMutation.mutate(
+              { phone: formattedPhone, role: Role.CUSTOMER },
+              {
+                onSuccess: () => {
+                  router.push({ pathname: '/(auth)/verify-otp', params: { phone: formattedPhone } });
+                },
+                onError: (regErr: any) => {
+                  Toast.show({ type: 'error', text1: 'Registration failed', text2: regErr.message });
+                },
+              }
+            );
+          } else {
+            Toast.show({ type: 'error', text1: 'Login failed', text2: error.message });
+          }
+        },
+      });
+    } else {
+      Toast.show({ type: 'error', text1: 'Invalid Phone', text2: 'Please enter a valid 10-digit mobile number' });
     }
   };
 
@@ -85,7 +118,12 @@ export default function WelcomeScreen() {
         </SlideIn>
 
         <SlideIn direction="up" delay={700}>
-          <Button title="Continue" onPress={handleContinue} style={styles.button} />
+          <Button 
+            title={loginMutation.isPending || signupMutation.isPending ? "Loading..." : "Continue"} 
+            onPress={handleContinue} 
+            style={styles.button} 
+            disabled={loginMutation.isPending || signupMutation.isPending}
+          />
         </SlideIn>
 
         <SlideIn direction="up" delay={800}>

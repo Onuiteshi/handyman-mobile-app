@@ -3,6 +3,7 @@ import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { colors, spacing, typography } from '@/constants';
 import { useAuthStore } from '@/stores/authStore';
+import { useCompleteProfile } from '@/hooks/useAuth';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -59,24 +60,34 @@ export default function CompleteProfileScreen() {
     return Object.keys(newErrors).length === 0;
   };
 
+  const completeProfileMutation = useCompleteProfile();
+
   const handleSave = () => {
     if (validateForm()) {
-      // TODO: Save profile to backend
-      setUser({
-        id: '1',
-        name: fullName.trim(),
-        email: email.trim(),
-        phone: '',
-        address: address.trim(),
-        role: 'user',
-      });
-      setAuthenticated(true);
-      Toast.show({
-        type: 'success',
-        text1: 'Profile Updated',
-        text2: 'Your profile has been saved successfully',
-      });
-      router.replace('/(user)/(tabs)/home');
+      completeProfileMutation.mutate(
+        {
+          name: fullName.trim(),
+          email: email.trim(),
+          address: address.trim(),
+        },
+        {
+          onSuccess: () => {
+            Toast.show({
+              type: 'success',
+              text1: 'Profile Updated',
+              text2: 'Your profile has been saved successfully',
+            });
+            router.replace('/(user)/(tabs)/home');
+          },
+          onError: (error: any) => {
+            Toast.show({
+              type: 'error',
+              text1: 'Error',
+              text2: error.message || 'Could not save profile',
+            });
+          },
+        }
+      );
     } else {
       Toast.show({
         type: 'error',
@@ -189,10 +200,10 @@ export default function CompleteProfileScreen() {
 
         <SlideIn direction="up" delay={800}>
           <Button
-            title="Save"
+            title={completeProfileMutation.isPending ? "Saving..." : "Save"}
             onPress={handleSave}
             style={styles.button}
-            disabled={!fullName || !email || !address}
+            disabled={!fullName || !email || !address || completeProfileMutation.isPending}
           />
         </SlideIn>
         </ScrollView>

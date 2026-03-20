@@ -9,7 +9,9 @@ import {
   Platform,
   Pressable,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useVerifyOTP, useResendOTP } from '@/hooks/useAuth';
+import Toast from 'react-native-toast-message';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -26,11 +28,17 @@ const OTP_LENGTH = 5;
 
 export default function VerifyOTPScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
+  const phone = (params.phone as string) || '';
+
   const [otp, setOtp] = useState(['', '', '', '', '']);
   const [countdown, setCountdown] = useState(60);
   const [canResend, setCanResend] = useState(false);
   const inputRefs = useRef<(TextInput | null)[]>([]);
   const shakeAnimation = useSharedValue(0);
+
+  const verifyMutation = useVerifyOTP();
+  const resendMutation = useResendOTP();
 
   useEffect(() => {
     if (countdown > 0) {
@@ -68,26 +76,49 @@ export default function VerifyOTPScreen() {
   const handleVerify = () => {
     const otpCode = otp.join('');
     if (otpCode.length === OTP_LENGTH) {
-      // TODO: Verify OTP with backend
-      router.push('/(auth)/complete-profile');
+      verifyMutation.mutate({ phone, otp: otpCode }, {
+        onSuccess: (res) => {
+          Toast.show({ type: 'success', text1: 'Success', text2: 'OTP Verified' });
+          if (res.data.user?.profileComplete) {
+            router.replace('/(user)/(tabs)/home');
+          } else {
+            router.push('/(auth)/complete-profile');
+          }
+        },
+        onError: (err: any) => {
+          Toast.show({ type: 'error', text1: 'Verification failed', text2: err.message });
+          triggerShake();
+        }
+      });
     } else {
-      // Shake animation on error
-      shakeAnimation.value = withSequence(
-        withTiming(-10, { duration: 50 }),
-        withTiming(10, { duration: 50 }),
-        withTiming(-10, { duration: 50 }),
-        withTiming(10, { duration: 50 }),
-        withTiming(0, { duration: 50 })
-      );
+      triggerShake();
     }
   };
 
+  const triggerShake = () => {
+    shakeAnimation.value = withSequence(
+      withTiming(-10, { duration: 50 }),
+      withTiming(10, { duration: 50 }),
+      withTiming(-10, { duration: 50 }),
+      withTiming(10, { duration: 50 }),
+      withTiming(0, { duration: 50 })
+    );
+  };
+
   const handleResend = () => {
-    if (canResend) {
-      setCountdown(60);
-      setCanResend(false);
-      setOtp(['', '', '', '', '']);
-      inputRefs.current[0]?.focus();
+    if (canResend && phone) {
+      resendMutation.mutate(phone, {
+        onSuccess: () => {
+          Toast.show({ type: 'success', text1: 'OTP Sent', text2: 'A new OTP has been sent' });
+          setCountdown(60);
+          setCanResend(false);
+          setOtp(['', '', '', '', '']);
+          inputRefs.current[0]?.focus();
+        },
+        onError: (err: any) => {
+          Toast.show({ type: 'error', text1: 'Failed to send OTP', text2: err.message });
+        }
+      });
     }
   };
 
@@ -127,7 +158,7 @@ export default function VerifyOTPScreen() {
 
       <SlideIn direction="up" delay={400}>
         <Text style={styles.subtext}>
-          Enter the OTP code we just sent you on your Phone number
+          Enter the OTP code we just sent you to {phone}
         </Text>
       </SlideIn>
 
@@ -140,7 +171,7 @@ export default function VerifyOTPScreen() {
             distance={20}
           >
             <TextInput
-              ref={(ref) => (inputRefs.current[index] = ref)}
+              ref={(ref) => { inputRefs.current[index] = ref; }}
               style={[
                 styles.otpInput,
                 digit && styles.otpInputFilled,
@@ -158,7 +189,12 @@ export default function VerifyOTPScreen() {
       </Animated.View>
 
       <SlideIn direction="up" delay={800}>
-        <Button title="Verify" onPress={handleVerify} style={styles.button} />
+        <Button 
+          title={verifyMutation.isPending ? "Verifying..." : "Verify"} 
+          onPress={handleVerify} 
+          style={styles.button} 
+          disabled={verifyMutation.isPending}
+        />
       </SlideIn>
 
       <SlideIn direction="up" delay={900}>

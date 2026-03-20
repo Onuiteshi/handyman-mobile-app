@@ -1,33 +1,25 @@
-import { colors, typography } from '@/constants';
-import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { Platform } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { DARK } from '@/constants/theme';
 
-export default function TabsLayout() {
-  const insets = useSafeAreaInsets();
-  
+export default function UserTabsLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
-          backgroundColor: colors.secondary,
-          borderTopWidth: 0,
-          height: Platform.OS === 'android' ? 60 + insets.bottom : 60,
-          paddingBottom: Platform.OS === 'android' ? insets.bottom : 8,
+          backgroundColor: DARK.bg,
+          borderTopColor: DARK.card,
+          borderTopWidth: 1,
+          height: 64,
+          paddingBottom: 10,
           paddingTop: 8,
-          elevation: 8,
-          shadowColor: colors.black,
-          shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.1,
-          shadowRadius: 4,
         },
+        tabBarActiveTintColor: DARK.gold,
+        tabBarInactiveTintColor: DARK.gray,
         tabBarLabelStyle: {
-          fontFamily: typography.fontFamily.medium,
-          fontSize: 12,
+          fontSize: 11,
+          fontFamily: 'DMSans-Medium',
         },
       }}
     >
@@ -35,38 +27,26 @@ export default function TabsLayout() {
         name="home"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'home' : 'home-outline'}
-              size={24}
-              color={color}
-            />
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="home-outline" size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
-        name="history"
+        name="requests"
         options={{
-          title: 'History',
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'refresh-circle' : 'refresh-circle-outline'}
-              size={24}
-              color={color}
-            />
+          title: 'Requests',
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="message-outline" size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
-        name="chat"
+        name="services"
         options={{
-          title: 'Chat',
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'chatbubbles' : 'chatbubbles-outline'}
-              size={24}
-              color={color}
-            />
+          title: 'Services',
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="cog-outline" size={size} color={color} />
           ),
         }}
       />
@@ -74,16 +54,11 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'person' : 'person-outline'}
-              size={24}
-              color={color}
-            />
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="account-outline" size={size} color={color} />
           ),
         }}
       />
     </Tabs>
   );
 }
-

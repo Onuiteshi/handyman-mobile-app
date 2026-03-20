@@ -1,156 +1,199 @@
 import React, { useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
+  StatusBar,
   Image,
   Pressable,
-  FlatList,
-  RefreshControl,
+  TextInput,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-} from 'react-native-reanimated';
-import { FadeIn, SlideIn } from '@/components/animations';
-import { CategoryCard } from '@/components/common/CategoryCard';
-import { ScaleButton } from '@/components/animations/ScaleButton';
-import { colors, typography, spacing, borderRadius } from '@/constants';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
+import { useCategories, useMyJobs } from '@/hooks/useServices';
 import { useAuthStore } from '@/stores/authStore';
-import * as Haptics from 'expo-haptics';
-
-const categories = [
-  {
-    id: '1',
-    title: 'Medical',
-    icon: 'medical' as const,
-    backgroundColor: '#E3F2FD',
-    iconColor: '#2196F3',
-  },
-  {
-    id: '2',
-    title: 'Electrical',
-    icon: 'flash' as const,
-    backgroundColor: '#E8F5E9',
-    iconColor: '#4CAF50',
-  },
-  {
-    id: '3',
-    title: 'Cleaning',
-    icon: 'broom' as const,
-    backgroundColor: '#FCE4EC',
-    iconColor: '#E91E63',
-  },
-];
+import { DARK } from '@/constants/theme';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { user } = useAuthStore();
-  const [refreshing, setRefreshing] = useState(false);
+  const user = useAuthStore((s) => s.user);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const onRefresh = React.useCallback(() => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
-  }, []);
+  const { data: categories = [], isLoading: catsLoading } = useCategories();
+  const { data: jobs = [], isLoading: jobsLoading } = useMyJobs();
 
-  const handleCategoryPress = (categoryId: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    // Navigate to category services
+  const handleBookService = () => {
+    router.push('/(user)/book-service');
   };
 
-  const renderCategory = ({ item, index }: { item: typeof categories[0]; index: number }) => (
-    <SlideIn direction="right" delay={300 + index * 100} distance={30}>
-      <CategoryCard
-        title={item.title}
-        icon={item.icon}
-        backgroundColor={item.backgroundColor}
-        iconColor={item.iconColor}
-        onPress={() => handleCategoryPress(item.id)}
-      />
-    </SlideIn>
-  );
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good Morning,';
+    if (hour < 18) return 'Good Afternoon,';
+    return 'Good Evening,';
+  };
+
+  const stats = [
+    { title: 'Ongoing', value: jobs.filter((j: any) => j.status === 'IN_PROGRESS').length.toString() },
+    { title: 'Completed', value: jobs.filter((j: any) => j.status === 'COMPLETED').length.toString() },
+    { title: 'Pending', value: jobs.filter((j: any) => j.status === 'PENDING').length.toString() },
+  ];
 
   return (
     <View style={styles.container}>
-      <StatusBar style="dark" />
+      <StatusBar barStyle="light-content" backgroundColor={DARK.bg} />
+
       <ScrollView
-        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.primary}
-          />
-        }
+        showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <FadeIn delay={200}>
-          <View style={styles.header}>
-            <View style={styles.profileSection}>
-              <Image
-                source={require('../../../assets/images/logo.png')}
-                style={styles.profileImage}
-              />
-              <Text style={styles.userName}>
-                {user?.name || 'Emmanuel O.'}
-              </Text>
+        {/* ─── Header ──────────────────────────────────────────────── */}
+        <Animated.View entering={FadeInDown.delay(100).springify()} style={styles.header}>
+          <View style={styles.headerTop}>
+            <View style={styles.userInfo}>
+              <View style={styles.avatarContainer}>
+                <Image
+                  source={{ uri: 'https://i.pravatar.cc/150?u=' + (user?.id || 'default') }}
+                  style={styles.avatar}
+                />
+              </View>
+              <View>
+                <Animated.Text style={styles.greeting}>{getGreeting()}</Animated.Text>
+                <Animated.Text style={styles.userName}>
+                  {user?.name || 'User'}
+                </Animated.Text>
+              </View>
             </View>
-            <ScaleButton onPress={() => {}} style={styles.notificationButton}>
-              <Ionicons name="notifications" size={24} color={colors.secondary} />
+            <Pressable style={styles.notificationBtn}>
+              <MaterialCommunityIcons name="bell-outline" size={24} color={DARK.white} />
               <View style={styles.notificationBadge} />
-            </ScaleButton>
-          </View>
-        </FadeIn>
-
-        {/* Search Bar */}
-        <SlideIn direction="left" delay={300}>
-          <Pressable
-            style={styles.searchBar}
-            onPress={() => {
-              // Navigate to search screen
-            }}
-          >
-            <Ionicons name="search" size={20} color={colors.textSecondary} />
-            <Text style={styles.searchPlaceholder}>
-              Search artisans, services, etc...
-            </Text>
-            <ScaleButton onPress={() => {}} style={styles.filterButton}>
-              <Ionicons name="options" size={20} color={colors.primary} />
-            </ScaleButton>
-          </Pressable>
-        </SlideIn>
-
-        {/* Banner */}
-        <FadeIn delay={400}>
-          <View style={styles.banner}>
-            {/* Placeholder for featured content */}
-          </View>
-        </FadeIn>
-
-        {/* Categories */}
-        <View style={styles.categoriesSection}>
-          <View style={styles.categoriesHeader}>
-            <Text style={styles.sectionTitle}>Categories</Text>
-            <Pressable>
-              <Text style={styles.seeAllText}>See all</Text>
             </Pressable>
           </View>
 
-          <FlatList
-            data={categories}
-            renderItem={renderCategory}
-            keyExtractor={(item) => item.id}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoriesList}
-          />
-        </View>
+          <View style={styles.locationContainer}>
+            <MaterialCommunityIcons name="map-marker" size={20} color={DARK.gold} />
+            <Animated.Text style={styles.locationText} numberOfLines={1}>
+              {user?.address || 'Lagos, Nigeria'}
+            </Animated.Text>
+            <MaterialCommunityIcons name="chevron-down" size={20} color={DARK.gray} />
+          </View>
+        </Animated.View>
+
+        {/* ─── Search ──────────────────────────────────────────────── */}
+        <Animated.View entering={FadeInDown.delay(200).springify()} style={styles.searchContainer}>
+          <View style={styles.searchInputWrapper}>
+            <MaterialCommunityIcons name="magnify" size={24} color={DARK.gray} style={styles.searchIcon} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search for a service..."
+              placeholderTextColor={DARK.gray}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+          </View>
+          <Pressable style={styles.filterBtn}>
+            <MaterialCommunityIcons name="tune-variant" size={24} color={DARK.bg} />
+          </Pressable>
+        </Animated.View>
+
+        {/* ─── Stats Cards ─────────────────────────────────────────── */}
+        <Animated.View entering={FadeInDown.delay(300).springify()} style={styles.statsContainer}>
+          {stats.map((stat, idx) => (
+            <View key={idx} style={styles.statCard}>
+              <Animated.Text style={styles.statValue}>{stat.value}</Animated.Text>
+              <Animated.Text style={styles.statTitle}>{stat.title}</Animated.Text>
+            </View>
+          ))}
+        </Animated.View>
+
+        {/* ─── Services Grid ───────────────────────────────────────── */}
+        <Animated.View entering={FadeInDown.delay(400).springify()} style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Animated.Text style={styles.sectionTitle}>Services</Animated.Text>
+            <Pressable>
+              <Animated.Text style={styles.seeAll}>See All</Animated.Text>
+            </Pressable>
+          </View>
+
+          {catsLoading ? (
+            <ActivityIndicator color={DARK.gold} />
+          ) : (
+            <View style={styles.servicesGrid}>
+              {categories.slice(0, 6).map((category: any, idx: number) => {
+                let iconName = 'wrench-outline';
+                if (category.name.includes('Plumb')) iconName = 'water-pump';
+                else if (category.name.includes('Clean')) iconName = 'broom';
+                else if (category.name.includes('Elect')) iconName = 'lightning-bolt-outline';
+                else if (category.name.includes('Paint')) iconName = 'format-paint';
+                else if (category.name.includes('Carpent')) iconName = 'hammer';
+
+                return (
+                  <Animated.View
+                    key={category.id}
+                    entering={FadeInRight.delay(400 + idx * 100).springify()}
+                  >
+                    <Pressable
+                      style={styles.serviceItem}
+                      onPress={handleBookService}
+                    >
+                      <View style={styles.serviceIconWrapper}>
+                        <MaterialCommunityIcons name={iconName as any} size={28} color={DARK.gold} />
+                      </View>
+                      <Animated.Text style={styles.serviceItemText}>{category.name}</Animated.Text>
+                    </Pressable>
+                  </Animated.View>
+                );
+              })}
+            </View>
+          )}
+        </Animated.View>
+
+        {/* ─── Recent Services ─────────────────────────────────────── */}
+        <Animated.View entering={FadeInDown.delay(600).springify()} style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Animated.Text style={styles.sectionTitle}>Recent Services</Animated.Text>
+            <Pressable>
+              <Animated.Text style={styles.seeAll}>See All</Animated.Text>
+            </Pressable>
+          </View>
+
+          {jobsLoading ? (
+            <ActivityIndicator color={DARK.gold} />
+          ) : jobs.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Animated.Text style={styles.emptyText}>No recent services</Animated.Text>
+            </View>
+          ) : (
+            jobs.slice(0, 3).map((job: any) => (
+              <Pressable key={job.id} style={styles.recentCard}>
+                <View style={styles.recentIconWrapper}>
+                  <MaterialCommunityIcons name="tools" size={24} color={DARK.gold} />
+                </View>
+                <View style={styles.recentInfo}>
+                  <Animated.Text style={styles.recentTitle}>{job.service?.name || 'Service'}</Animated.Text>
+                  <Animated.Text style={styles.recentDate}>
+                    {new Date(job.createdAt).toLocaleDateString()}
+                  </Animated.Text>
+                </View>
+                <View style={[
+                  styles.statusBadge,
+                  job.status === 'COMPLETED' && styles.statusCompleted,
+                  job.status === 'IN_PROGRESS' && styles.statusProgress,
+                ]}>
+                  <Animated.Text style={[
+                    styles.statusText,
+                    job.status === 'COMPLETED' && styles.statusTextCompleted,
+                    job.status === 'IN_PROGRESS' && styles.statusTextProgress,
+                  ]}>
+                    {job.status}
+                  </Animated.Text>
+                </View>
+              </Pressable>
+            ))
+          )}
+        </Animated.View>
       </ScrollView>
     </View>
   );
@@ -159,110 +202,261 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
-  },
-  scrollView: {
-    flex: 1,
+    backgroundColor: DARK.bg,
   },
   scrollContent: {
-    paddingBottom: spacing.xl,
+    paddingBottom: 40,
   },
+  
+  /* Header */
   header: {
+    paddingHorizontal: 20,
+    paddingTop: 60,
+    paddingBottom: 20,
+    backgroundColor: DARK.bg,
+  },
+  headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingTop: 60,
-    paddingBottom: spacing.md,
+    marginBottom: 16,
   },
-  profileSection: {
+  userInfo: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
   },
-  profileImage: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: colors.primary,
-  },
-  userName: {
-    fontFamily: typography.fontFamily.bold,
-    fontSize: typography.fontSize.lg,
-    color: colors.secondary,
-  },
-  notificationButton: {
+  avatarContainer: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: colors.primary,
-    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: DARK.gold,
+    overflow: 'hidden',
+    marginRight: 12,
+  },
+  avatar: {
+    width: '100%',
+    height: '100%',
+  },
+  greeting: {
+    color: DARK.grayLight,
+    fontSize: 14,
+    fontFamily: 'DMSans-Medium',
+  },
+  userName: {
+    color: DARK.white,
+    fontSize: 20,
+    fontFamily: 'DMSans-Bold',
+  },
+  notificationBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: DARK.card,
     alignItems: 'center',
+    justifyContent: 'center',
     position: 'relative',
   },
   notificationBadge: {
     position: 'absolute',
-    top: 8,
-    right: 8,
+    top: 10,
+    right: 12,
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.error,
+    backgroundColor: DARK.gold,
   },
-  searchBar: {
+  locationContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.lg,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-    gap: spacing.sm,
   },
-  searchPlaceholder: {
+  locationText: {
+    color: DARK.white,
+    fontSize: 15,
+    fontFamily: 'DMSans-Medium',
+    marginLeft: 6,
+    marginRight: 4,
+  },
+
+  /* Search */
+  searchContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    marginBottom: 24,
+  },
+  searchInputWrapper: {
     flex: 1,
-    fontFamily: typography.fontFamily.regular,
-    fontSize: typography.fontSize.md,
-    color: colors.textSecondary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: DARK.card,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    marginRight: 12,
+    height: 52,
   },
-  filterButton: {
-    padding: spacing.xs,
+  searchIcon: {
+    marginRight: 10,
   },
-  banner: {
-    height: 160,
-    backgroundColor: '#E0E0E0',
-    borderRadius: borderRadius.lg,
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.xl,
+  searchInput: {
+    flex: 1,
+    color: DARK.white,
+    fontSize: 15,
+    fontFamily: 'DMSans-Regular',
   },
-  categoriesSection: {
-    marginTop: spacing.md,
+  filterBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: DARK.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  categoriesHeader: {
+
+  /* Stats */
+  statsContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    justifyContent: 'space-between',
+    marginBottom: 28,
+  },
+  statCard: {
+    backgroundColor: DARK.card,
+    borderRadius: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    width: '31%',
+    borderWidth: 1,
+    borderColor: DARK.border,
+  },
+  statValue: {
+    color: DARK.white,
+    fontSize: 24,
+    fontFamily: 'DMSans-Bold',
+    marginBottom: 4,
+  },
+  statTitle: {
+    color: DARK.gray,
+    fontSize: 12,
+    fontFamily: 'DMSans-Medium',
+  },
+
+  /* Generic Section */
+  section: {
+    paddingHorizontal: 20,
+    marginBottom: 28,
+  },
+  sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.md,
+    marginBottom: 16,
   },
   sectionTitle: {
-    fontFamily: typography.fontFamily.bold,
-    fontSize: typography.fontSize.xl,
-    color: colors.secondary,
+    color: DARK.white,
+    fontSize: 18,
+    fontFamily: 'DMSans-Bold',
   },
-  seeAllText: {
-    fontFamily: typography.fontFamily.medium,
-    fontSize: typography.fontSize.sm,
-    color: colors.primary,
+  seeAll: {
+    color: DARK.gold,
+    fontSize: 14,
+    fontFamily: 'DMSans-Medium',
   },
-  categoriesList: {
-    paddingHorizontal: spacing.lg,
+
+  /* Services Grid */
+  servicesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  serviceItem: {
+    width: '30%',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  serviceIconWrapper: {
+    width: 64,
+    height: 64,
+    borderRadius: 16,
+    backgroundColor: DARK.goldDim,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  serviceItemText: {
+    color: DARK.white,
+    fontSize: 13,
+    fontFamily: 'DMSans-Medium',
+    textAlign: 'center',
+  },
+
+  /* Recent Services */
+  recentCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: DARK.card,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: DARK.border,
+  },
+  recentIconWrapper: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: DARK.goldDim,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 16,
+  },
+  recentInfo: {
+    flex: 1,
+  },
+  recentTitle: {
+    color: DARK.white,
+    fontSize: 16,
+    fontFamily: 'DMSans-Bold',
+    marginBottom: 4,
+  },
+  recentDate: {
+    color: DARK.gray,
+    fontSize: 13,
+    fontFamily: 'DMSans-Regular',
+  },
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: 'rgba(159, 165, 178, 0.1)',
+  },
+  statusText: {
+    color: DARK.gray,
+    fontSize: 12,
+    fontFamily: 'DMSans-Bold',
+  },
+  statusCompleted: {
+    backgroundColor: 'rgba(76, 175, 80, 0.15)',
+  },
+  statusTextCompleted: {
+    color: '#4CAF50',
+  },
+  statusProgress: {
+    backgroundColor: DARK.goldDim,
+  },
+  statusTextProgress: {
+    color: DARK.gold,
+  },
+  
+  /* Empty */
+  emptyState: {
+    padding: 24,
+    alignItems: 'center',
+    backgroundColor: DARK.card,
+    borderRadius: 16,
+  },
+  emptyText: {
+    color: DARK.gray,
+    fontFamily: 'DMSans-Medium',
   },
 });
-
