@@ -2,23 +2,22 @@ import { FadeIn, SlideIn } from '@/components/animations';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { borderRadius, colors, spacing, typography } from '@/constants';
+import { useLogin } from '@/hooks/useAuth';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { useLogin, useSignup } from '@/hooks/useAuth';
-import { Role } from '@/types/auth';
-import Toast from 'react-native-toast-message';
 import {
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
+    Image,
+    KeyboardAvoidingView,
+    Platform,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
 } from 'react-native';
 import CountryPicker, { CountryCode } from 'react-native-country-picker-modal';
+import Toast from 'react-native-toast-message';
 
 export default function WelcomeScreen() {
   const router = useRouter();
@@ -28,7 +27,6 @@ export default function WelcomeScreen() {
   const [showCountryPicker, setShowCountryPicker] = useState(false);
 
   const loginMutation = useLogin();
-  const signupMutation = useSignup();
 
   const handleContinue = () => {
     // Validate Nigerian phone number (10 or 11 digits after +234)
@@ -37,32 +35,28 @@ export default function WelcomeScreen() {
     if ((cleanPhone.length === 10 || cleanPhone.length === 11) && callingCode === '234') {
       const formattedPhone = `+${callingCode}${cleanPhone.slice(-10)}`; // normalize to +234...
 
-      // Try to login first
+      // Just call login - backend handles everything
       loginMutation.mutate(formattedPhone, {
         onSuccess: () => {
-          router.push({ pathname: '/(auth)/verify-otp', params: { phone: formattedPhone } });
+          router.push({ 
+            pathname: '/(auth)/verify-otp', 
+            params: { phone: formattedPhone, isSignup: 'false' } 
+          });
         },
         onError: (error: any) => {
-          // If user doesn't exist, register them as CUSTOMER
-          if (error.status === 404 || error.message?.toLowerCase().includes('not found')) {
-            signupMutation.mutate(
-              { phone: formattedPhone, role: Role.CUSTOMER },
-              {
-                onSuccess: () => {
-                  router.push({ pathname: '/(auth)/verify-otp', params: { phone: formattedPhone } });
-                },
-                onError: (regErr: any) => {
-                  Toast.show({ type: 'error', text1: 'Registration failed', text2: regErr.message });
-                },
-              }
-            );
-          } else {
-            Toast.show({ type: 'error', text1: 'Login failed', text2: error.message });
-          }
+          Toast.show({ 
+            type: 'error', 
+            text1: 'Error', 
+            text2: error.message || 'Failed to send OTP' 
+          });
         },
       });
     } else {
-      Toast.show({ type: 'error', text1: 'Invalid Phone', text2: 'Please enter a valid 10-digit mobile number' });
+      Toast.show({ 
+        type: 'error', 
+        text1: 'Invalid Phone', 
+        text2: 'Please enter a valid 10-digit mobile number' 
+      });
     }
   };
 
@@ -119,10 +113,10 @@ export default function WelcomeScreen() {
 
         <SlideIn direction="up" delay={700}>
           <Button 
-            title={loginMutation.isPending || signupMutation.isPending ? "Loading..." : "Continue"} 
+            title={loginMutation.isPending ? "Loading..." : "Continue"} 
             onPress={handleContinue} 
             style={styles.button} 
-            disabled={loginMutation.isPending || signupMutation.isPending}
+            disabled={loginMutation.isPending}
           />
         </SlideIn>
 
@@ -267,4 +261,3 @@ const styles = StyleSheet.create({
     color: colors.secondary,
   },
 });
-

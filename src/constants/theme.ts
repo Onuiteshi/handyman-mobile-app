@@ -8,4 +8,5 @@ export const DARK = {
   grayLight: '#C4C4C4',
   border: '#2A2A2A',
   red: '#F44336',
+  success: '#4CAF50',
 };

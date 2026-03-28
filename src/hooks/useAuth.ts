@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import * as authApi from '../services/auth.api';
 import * as usersApi from '../services/users.api';
-import { Role } from '../types/auth';
 import { useAuthStore } from '../stores/authStore';
+import { Role } from '../types/auth';
 
 // ----------------------------------------------------------------------
 // Register Mutation
@@ -23,7 +23,7 @@ export const useLogin = () => {
 };
 
 // ----------------------------------------------------------------------
-// Verify OTP Mutation
+// Verify OTP Mutation (for both signup and login)
 // ----------------------------------------------------------------------
 export const useVerifyOTP = () => {
   const setToken = useAuthStore((state) => state.setToken);
@@ -31,7 +31,13 @@ export const useVerifyOTP = () => {
   const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
 
   return useMutation({
-    mutationFn: (data: { phone: string; otp: string }) => authApi.verifyOTP(data.phone, data.otp),
+    mutationFn: (data: { phone: string; otp: string; isSignup?: boolean }) => {
+      // Use different endpoint based on whether it's signup or login
+      if (data.isSignup) {
+        return authApi.verifySignupOTP(data.phone, data.otp);
+      }
+      return authApi.verifyLoginOTP(data.phone, data.otp);
+    },
     onSuccess: (response) => {
       // API returns { message, token, user }
       const { token, user } = response.data;

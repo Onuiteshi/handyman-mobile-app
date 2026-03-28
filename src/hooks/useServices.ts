@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as categoriesApi from '../services/categories.api';
 import * as jobsApi from '../services/jobs.api';
 
@@ -9,8 +9,11 @@ export const useCategories = () => {
   return useQuery({
     queryKey: ['categories'],
     queryFn: async () => {
-      const { data } = await categoriesApi.getAllCategories();
-      return data;
+      const response = await categoriesApi.getAllCategories();
+      // Backend returns { message, categories }
+      const data = response.data?.categories || response.data?.data || response.data || [];
+      // Ensure it's always an array
+      return Array.isArray(data) ? data : [];
     },
   });
 };
@@ -22,8 +25,11 @@ export const useMyJobs = () => {
   return useQuery({
     queryKey: ['myJobs'],
     queryFn: async () => {
-      const { data } = await jobsApi.getMyJobs();
-      return data;
+      const response = await jobsApi.getMyJobs();
+      // Backend returns { message, jobs } or { message, data }
+      const data = response.data?.jobs || response.data?.data || response.data || [];
+      // Ensure it's always an array
+      return Array.isArray(data) ? data : [];
     },
   });
 };

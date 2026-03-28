@@ -1,10 +1,13 @@
-import { Platform } from 'react-native';
 
 const getBackendUrl = () => {
   if (__DEV__) {
-    // For Expo Go on physical devices, we must use the machine's local IP address
-    // instead of localhost or 10.0.2.2.
-    return 'http://10.235.53.135:8000/api';
+    // For physical devices (both Android and iOS), use your machine's local IP
+    // Make sure your phone and computer are on the same WiFi network
+    return 'http://192.168.1.118:8000/api';
+    
+    // Alternative configurations:
+    // For Android emulator: 'http://10.0.2.2:8000/api'
+    // For iOS simulator: 'http://localhost:8000/api'
   }
   // TODO: Add production URL here when deploying
   return 'https://your-production-url.com/api';

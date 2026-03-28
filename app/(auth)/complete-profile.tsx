@@ -2,20 +2,20 @@ import { FadeIn, SlideIn } from '@/components/animations';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { colors, spacing, typography } from '@/constants';
-import { useAuthStore } from '@/stores/authStore';
 import { useCompleteProfile } from '@/hooks/useAuth';
+import { useAuthStore } from '@/stores/authStore';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
+    Image,
+    KeyboardAvoidingView,
+    Platform,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
 } from 'react-native';
 import Toast from 'react-native-toast-message';
 
@@ -46,9 +46,8 @@ export default function CompleteProfileScreen() {
       newErrors.fullName = 'Full name must be at least 2 characters';
     }
 
-    if (!email.trim()) {
-      newErrors.email = 'Email is required';
-    } else if (!validateEmail(email)) {
+    // Email is optional, but if provided, must be valid
+    if (email.trim() && !validateEmail(email)) {
       newErrors.email = 'Please enter a valid email address';
     }
 
@@ -64,12 +63,18 @@ export default function CompleteProfileScreen() {
 
   const handleSave = () => {
     if (validateForm()) {
+      const profileData: any = {
+        name: fullName.trim(),
+        address: address.trim(),
+      };
+      
+      // Only include email if provided
+      if (email.trim()) {
+        profileData.email = email.trim();
+      }
+
       completeProfileMutation.mutate(
-        {
-          name: fullName.trim(),
-          email: email.trim(),
-          address: address.trim(),
-        },
+        profileData,
         {
           onSuccess: () => {
             Toast.show({
@@ -103,11 +108,25 @@ export default function CompleteProfileScreen() {
       setAddress(params.selectedAddress);
       setErrors((prev) => ({ ...prev, address: undefined }));
     }
-  }, [params.selectedAddress]);
+    // Restore form values if they were passed back
+    if (params.fullName && typeof params.fullName === 'string') {
+      setFullName(params.fullName);
+    }
+    if (params.email && typeof params.email === 'string') {
+      setEmail(params.email);
+    }
+  }, [params.selectedAddress, params.fullName, params.email]);
 
   const handleOpenAddressSelection = () => {
-    // Navigate to the address selection screen
-    router.push('../address-selection' as any);
+    // Navigate to the address selection screen with current form values
+    router.push({
+      pathname: '../address-selection' as any,
+      params: {
+        fullName: fullName,
+        email: email,
+        returnTo: '/(auth)/complete-profile'
+      }
+    });
   };
 
   const handleFullNameChange = (text: string) => {
@@ -172,7 +191,7 @@ export default function CompleteProfileScreen() {
 
         <SlideIn direction="up" delay={600}>
           <Input
-            placeholder="Email"
+            placeholder="Email (Optional)"
             value={email}
             onChangeText={handleEmailChange}
             keyboardType="email-address"
@@ -203,7 +222,7 @@ export default function CompleteProfileScreen() {
             title={completeProfileMutation.isPending ? "Saving..." : "Save"}
             onPress={handleSave}
             style={styles.button}
-            disabled={!fullName || !email || !address || completeProfileMutation.isPending}
+            disabled={!fullName || !address || completeProfileMutation.isPending}
           />
         </SlideIn>
         </ScrollView>

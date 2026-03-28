@@ -6,6 +6,7 @@ export interface CreateJobData {
   latitude: number;
   longitude: number;
   photoUrls?: string[];
+  preferredTime?: string;
 }
 
 export const createJob = (data: CreateJobData) =>

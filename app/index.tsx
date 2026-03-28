@@ -2,7 +2,7 @@ import { colors } from '@/constants';
 import { useAuthStore } from '@/stores/authStore';
 import { useOnboardingStore } from '@/stores/onboardingStore';
 import { useRouter } from 'expo-router';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet } from 'react-native';
 import Animated, {
     useAnimatedStyle,
@@ -13,12 +13,21 @@ import Animated, {
 
 export default function SplashScreen() {
   const router = useRouter();
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, token } = useAuthStore();
   const { hasCompletedOnboarding } = useOnboardingStore();
+  const [isHydrated, setIsHydrated] = useState(false);
 
   const logoScale = useSharedValue(0.8);
   const logoOpacity = useSharedValue(0);
   const screenOpacity = useSharedValue(1);
+
+  // Wait for store to hydrate from AsyncStorage
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsHydrated(true);
+    }, 100);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     // Logo animation
@@ -30,6 +39,9 @@ export default function SplashScreen() {
   }, []);
 
   useEffect(() => {
+    // Don't navigate until store is hydrated
+    if (!isHydrated) return;
+
     let navigateTimer: NodeJS.Timeout;
     
     const timer = setTimeout(() => {
@@ -41,7 +53,7 @@ export default function SplashScreen() {
         // Use replace to prevent going back to splash screen
         if (!hasCompletedOnboarding) {
           router.replace('/onboarding');
-        } else if (!isAuthenticated) {
+        } else if (!isAuthenticated || !token) {
           router.replace('/(auth)/welcome');
         } else {
           router.replace('/(user)/(tabs)/home');
@@ -55,7 +67,7 @@ export default function SplashScreen() {
         clearTimeout(navigateTimer);
       }
     };
-  }, [hasCompletedOnboarding, isAuthenticated, router]);
+  }, [hasCompletedOnboarding, isAuthenticated, token, router, isHydrated]);
 
   const logoAnimatedStyle = useAnimatedStyle(() => ({
     opacity: logoOpacity.value,

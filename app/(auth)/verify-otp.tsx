@@ -1,37 +1,37 @@
-import React, { useState, useRef, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Image,
-  TextInput,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-} from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useVerifyOTP, useResendOTP } from '@/hooks/useAuth';
-import Toast from 'react-native-toast-message';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withTiming,
-  withSequence,
-} from 'react-native-reanimated';
-import { SlideIn, FadeIn } from '@/components/animations';
+import { FadeIn, SlideIn } from '@/components/animations';
 import { Button } from '@/components/common/Button';
-import { colors, typography, spacing, borderRadius } from '@/constants';
+import { borderRadius, colors, spacing, typography } from '@/constants';
+import { useResendOTP, useVerifyOTP } from '@/hooks/useAuth';
 import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+    Image,
+    KeyboardAvoidingView,
+    Platform,
+    Pressable,
+    StyleSheet,
+    Text,
+    TextInput,
+    View,
+} from 'react-native';
+import Animated, {
+    useAnimatedStyle,
+    useSharedValue,
+    withSequence,
+    withTiming
+} from 'react-native-reanimated';
+import Toast from 'react-native-toast-message';
 
-const OTP_LENGTH = 5;
+const OTP_LENGTH = 6;
 
 export default function VerifyOTPScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const phone = (params.phone as string) || '';
+  const isSignup = params.isSignup === 'true';
 
-  const [otp, setOtp] = useState(['', '', '', '', '']);
+  const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [countdown, setCountdown] = useState(60);
   const [canResend, setCanResend] = useState(false);
   const inputRefs = useRef<(TextInput | null)[]>([]);
@@ -76,7 +76,7 @@ export default function VerifyOTPScreen() {
   const handleVerify = () => {
     const otpCode = otp.join('');
     if (otpCode.length === OTP_LENGTH) {
-      verifyMutation.mutate({ phone, otp: otpCode }, {
+      verifyMutation.mutate({ phone, otp: otpCode, isSignup }, {
         onSuccess: (res) => {
           Toast.show({ type: 'success', text1: 'Success', text2: 'OTP Verified' });
           if (res.data.user?.profileComplete) {
@@ -106,18 +106,34 @@ export default function VerifyOTPScreen() {
   };
 
   const handleResend = () => {
-    if (canResend && phone) {
+    if (!canResend || resendMutation.isPending) return;
+    
+    if (phone) {
       resendMutation.mutate(phone, {
         onSuccess: () => {
-          Toast.show({ type: 'success', text1: 'OTP Sent', text2: 'A new OTP has been sent' });
+          Toast.show({ 
+            type: 'success', 
+            text1: 'OTP Sent', 
+            text2: 'Check your backend console for the new OTP' 
+          });
           setCountdown(60);
           setCanResend(false);
-          setOtp(['', '', '', '', '']);
+          setOtp(['', '', '', '', '', '']);
           inputRefs.current[0]?.focus();
         },
         onError: (err: any) => {
-          Toast.show({ type: 'error', text1: 'Failed to send OTP', text2: err.message });
+          Toast.show({ 
+            type: 'error', 
+            text1: 'Failed to send OTP', 
+            text2: err.message || 'Please try again' 
+          });
         }
+      });
+    } else {
+      Toast.show({ 
+        type: 'error', 
+        text1: 'Error', 
+        text2: 'Phone number is missing' 
       });
     }
   };
@@ -200,17 +216,28 @@ export default function VerifyOTPScreen() {
       <SlideIn direction="up" delay={900}>
         <View style={styles.resendContainer}>
           <Text style={styles.resendText}>Didn't get OTP? </Text>
-          <Pressable onPress={handleResend} disabled={!canResend}>
+          <Pressable onPress={handleResend} disabled={!canResend || resendMutation.isPending}>
             <Text
               style={[
                 styles.resendLink,
-                !canResend && styles.resendLinkDisabled,
+                (!canResend || resendMutation.isPending) && styles.resendLinkDisabled,
               ]}
             >
-              {canResend ? 'Resend OTP' : `Resend OTP (${countdown}s)`}
+              {resendMutation.isPending 
+                ? 'Sending...' 
+                : canResend 
+                  ? 'Resend OTP' 
+                  : `Resend in ${countdown}s`}
             </Text>
           </Pressable>
         </View>
+      </SlideIn>
+
+      <SlideIn direction="up" delay={1000}>
+        <Pressable onPress={() => router.back()} style={styles.changePhoneContainer}>
+          <Ionicons name="phone-portrait-outline" size={16} color={colors.primary} />
+          <Text style={styles.changePhoneText}>Change Phone Number</Text>
+        </Pressable>
       </SlideIn>
       </KeyboardAvoidingView>
     </View>
@@ -270,17 +297,18 @@ const styles = StyleSheet.create({
   otpContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
     marginBottom: spacing.xl,
+    paddingHorizontal: spacing.md,
   },
   otpInput: {
-    width: 56,
-    height: 56,
+    width: 48,
+    height: 52,
     backgroundColor: '#2C2C2C',
     borderRadius: borderRadius.md,
     textAlign: 'center',
     fontFamily: typography.fontFamily.bold,
-    fontSize: 24,
+    fontSize: 22,
     color: colors.white,
     borderWidth: 1,
     borderColor: colors.textSecondary,
@@ -314,6 +342,18 @@ const styles = StyleSheet.create({
   },
   resendLinkDisabled: {
     opacity: 0.5,
+  },
+  changePhoneContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: spacing.lg,
+    gap: spacing.xs,
+  },
+  changePhoneText: {
+    fontFamily: typography.fontFamily.medium,
+    fontSize: typography.fontSize.sm,
+    color: colors.primary,
   },
 });
 

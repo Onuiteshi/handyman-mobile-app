@@ -1,17 +1,17 @@
+import { DARK } from '@/constants/theme';
+import { useMyJobs } from '@/hooks/useServices';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  View,
-  StyleSheet,
-  ScrollView,
-  StatusBar,
-  Pressable,
-  ActivityIndicator,
+    ActivityIndicator,
+    Pressable,
+    ScrollView,
+    StatusBar,
+    StyleSheet,
+    View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
-import { useMyJobs } from '@/hooks/useServices';
-import { DARK } from '@/constants/theme';
 
 export default function RequestsScreen() {
   const router = useRouter();
@@ -19,7 +19,13 @@ export default function RequestsScreen() {
   const { data: jobs = [], isLoading } = useMyJobs();
 
   const handleAddRequest = () => {
-    router.push('/(user)/book-service');
+    router.push('/(user)/create-service-request');
+  };
+
+  const handleViewDetails = (jobId: string) => {
+    // TODO: Navigate to job details screen
+    // router.push(`/(user)/job-details/${jobId}`);
+    console.log('View job details:', jobId);
   };
 
   const getTimeAgo = (dateStr: string) => {
@@ -93,7 +99,10 @@ export default function RequestsScreen() {
             ) : (
               jobs.map((job: any, index: number) => (
                 <Animated.View key={job.id} entering={FadeInRight.delay(200 + index * 100).springify()}>
-                  <Pressable style={styles.requestCard}>
+                  <Pressable 
+                    style={styles.requestCard}
+                    onPress={() => handleViewDetails(job.id)}
+                  >
                     <View style={styles.cardHeader}>
                       <View style={styles.cardHeaderLeft}>
                         <View style={styles.iconWrapper}>

@@ -2,7 +2,7 @@ import { Button } from '@/components/common/Button';
 import { borderRadius, colors, spacing, typography } from '@/constants';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
@@ -16,6 +16,7 @@ import MapView, { Marker, PROVIDER_GOOGLE, Region } from 'react-native-maps';
 
 export default function AddressSelectionScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
   const [address, setAddress] = useState('');
   const [loading, setLoading] = useState(true);
   const [region, setRegion] = useState<Region>({
@@ -96,10 +97,14 @@ export default function AddressSelectionScreen() {
 
   const handleConfirm = () => {
     if (address) {
-      // Navigate back with the address as a query parameter
+      // Navigate back with the address and preserved form values
       router.push({
         pathname: '/(auth)/complete-profile',
-        params: { selectedAddress: address },
+        params: { 
+          selectedAddress: address,
+          fullName: params.fullName || '',
+          email: params.email || ''
+        },
       } as any);
     } else {
       Alert.alert('No Address', 'Please select a location on the map');

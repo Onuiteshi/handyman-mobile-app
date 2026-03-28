@@ -1,20 +1,20 @@
-import React, { useState } from 'react';
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  StatusBar,
-  Image,
-  Pressable,
-  TextInput,
-  ActivityIndicator,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
+import { DARK } from '@/constants/theme';
 import { useCategories, useMyJobs } from '@/hooks/useServices';
 import { useAuthStore } from '@/stores/authStore';
-import { DARK } from '@/constants/theme';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -27,6 +27,7 @@ export default function HomeScreen() {
   const handleBookService = () => {
     router.push('/(user)/book-service');
   };
+  
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -36,9 +37,9 @@ export default function HomeScreen() {
   };
 
   const stats = [
-    { title: 'Ongoing', value: jobs.filter((j: any) => j.status === 'IN_PROGRESS').length.toString() },
-    { title: 'Completed', value: jobs.filter((j: any) => j.status === 'COMPLETED').length.toString() },
-    { title: 'Pending', value: jobs.filter((j: any) => j.status === 'PENDING').length.toString() },
+    { title: 'Ongoing', value: (jobs && Array.isArray(jobs) ? jobs.filter((j: any) => j.status === 'IN_PROGRESS').length : 0).toString() },
+    { title: 'Completed', value: (jobs && Array.isArray(jobs) ? jobs.filter((j: any) => j.status === 'COMPLETED').length : 0).toString() },
+    { title: 'Pending', value: (jobs && Array.isArray(jobs) ? jobs.filter((j: any) => j.status === 'PENDING').length : 0).toString() },
   ];
 
   return (
@@ -119,9 +120,13 @@ export default function HomeScreen() {
 
           {catsLoading ? (
             <ActivityIndicator color={DARK.gold} />
+          ) : !categories || !Array.isArray(categories) || categories.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Animated.Text style={styles.emptyText}>No services available</Animated.Text>
+            </View>
           ) : (
             <View style={styles.servicesGrid}>
-              {categories.slice(0, 6).map((category: any, idx: number) => {
+              {(categories || []).slice(0, 6).map((category: any, idx: number) => {
                 let iconName = 'wrench-outline';
                 if (category.name.includes('Plumb')) iconName = 'water-pump';
                 else if (category.name.includes('Clean')) iconName = 'broom';
@@ -133,13 +138,13 @@ export default function HomeScreen() {
                   <Animated.View
                     key={category.id}
                     entering={FadeInRight.delay(400 + idx * 100).springify()}
+                    style={styles.serviceItem}
                   >
                     <Pressable
-                      style={styles.serviceItem}
                       onPress={handleBookService}
                     >
                       <View style={styles.serviceIconWrapper}>
-                        <MaterialCommunityIcons name={iconName as any} size={28} color={DARK.gold} />
+                        <MaterialCommunityIcons name={iconName as any} size={36} color={DARK.gold} />
                       </View>
                       <Animated.Text style={styles.serviceItemText}>{category.name}</Animated.Text>
                     </Pressable>
@@ -161,12 +166,12 @@ export default function HomeScreen() {
 
           {jobsLoading ? (
             <ActivityIndicator color={DARK.gold} />
-          ) : jobs.length === 0 ? (
+          ) : !jobs || !Array.isArray(jobs) || jobs.length === 0 ? (
             <View style={styles.emptyState}>
               <Animated.Text style={styles.emptyText}>No recent services</Animated.Text>
             </View>
           ) : (
-            jobs.slice(0, 3).map((job: any) => (
+            (jobs || []).slice(0, 3).map((job: any) => (
               <Pressable key={job.id} style={styles.recentCard}>
                 <View style={styles.recentIconWrapper}>
                   <MaterialCommunityIcons name="tools" size={24} color={DARK.gold} />
@@ -367,27 +372,30 @@ const styles = StyleSheet.create({
   servicesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    marginHorizontal: -8,
   },
   serviceItem: {
-    width: '30%',
-    alignItems: 'center',
-    marginBottom: 20,
+    width: '33.33%',
+    paddingHorizontal: 8,
+    marginBottom: 16,
   },
   serviceIconWrapper: {
-    width: 64,
-    height: 64,
-    borderRadius: 16,
-    backgroundColor: DARK.goldDim,
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: 20,
+    backgroundColor: DARK.card,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
+    borderWidth: 1,
+    borderColor: DARK.border,
   },
   serviceItemText: {
     color: DARK.white,
     fontSize: 13,
     fontFamily: 'DMSans-Medium',
     textAlign: 'center',
+    lineHeight: 18,
   },
 
   /* Recent Services */
