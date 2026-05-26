@@ -82,7 +82,8 @@ export default function VerifyOTPScreen() {
           if (res.data.user?.profileComplete) {
             router.replace('/(user)/(tabs)/home');
           } else {
-            router.push('/(auth)/complete-profile');
+            // Route to role selection for new users
+            router.push('/(auth)/role-selection');
           }
         },
         onError: (err: any) => {

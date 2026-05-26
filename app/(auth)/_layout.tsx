@@ -6,6 +6,8 @@ export default function AuthLayout() {
       <Stack.Screen name="welcome" />
       <Stack.Screen name="verify-otp" />
       <Stack.Screen name="complete-profile" />
+      <Stack.Screen name="role-selection" />
+      <Stack.Screen name="artisan" />
     </Stack>
   );
 }
